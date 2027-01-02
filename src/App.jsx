@@ -1,71 +1,97 @@
-import { useState, useEffect } from "react";
-
-const KEY = "buku";
-const kosong = { judul: "", penulis: "", tahun: "", kategori: "", stok: "" };
+import { useEffect, useState } from "react";
 
 function App() {
-  const [books, setBooks] = useState(() => {
-  const saved = localStorage.getItem(KEY);
-  return saved ? JSON.parse(saved) : [];
-  });
-  const [form, setForm] = useState(kosong);
-  const [editingId, setEditingId] = useState(null);
-  const [search, setSearch] = useState("");
+  const key = "buku";
 
+  const [buku, setBuku] = useState([]);
+  const [judul, setJudul] = useState("");
+  const [penulis, setPenulis] = useState("");
+  const [tahun, setTahun] = useState("");
+  const [kategori, setKategori] = useState("");
+  const [stok, setStok] = useState("");
+  const [cari, setCari] = useState("");
+  const [editId, setEditId] = useState(null);
+
+  // ambil data dari localStorage
+  const getData = () => {
+    const data = localStorage.getItem(key);
+    setBuku(data ? JSON.parse(data) : []);
+  };
+
+ 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(books));
-  }, [books]);
+    getData();
+  }, []);
 
-  function handleChange(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  }
+  // simpan ke localStorage
+  const simpanKeStorage = (dataBaru) => {
+    localStorage.setItem(key, JSON.stringify(dataBaru));
+    setBuku(dataBaru);
+  };
 
-  function resetForm() {
-    setForm(kosong);
-    setEditingId(null);
-  }
+  const resetForm = () => {
+    setJudul("");
+    setPenulis("");
+    setTahun("");
+    setKategori("");
+    setStok("");
+    setEditId(null);
+  };
 
-  // crate+upd
-  function handleSubmit(e) {
+  // Creat+Upd
+  const simpanData = (e) => {
     e.preventDefault();
 
-    const data = {
-      judul: form.judul.trim(),
-      penulis: form.penulis.trim(),
-      tahun: Number(form.tahun),
-      kategori: form.kategori.trim(),
-      stok: Number(form.stok),
-    };
-
-    if (!data.judul || !data.penulis || !data.kategori) {
+    if (!judul.trim() || !penulis.trim() || !kategori.trim()) {
       alert("Judul, penulis, dan kategori wajib diisi!");
       return;
     }
 
-    if (editingId) {
-      setBooks(books.map((b) => (b.id === editingId ? { ...b, ...data } : b)));
+    const dataBaru = {
+      judul: judul.trim(),
+      penulis: penulis.trim(),
+      tahun: Number(tahun),
+      kategori: kategori.trim(),
+      stok: Number(stok),
+    };
+
+    if (editId === null) {
+      simpanKeStorage([...buku, { id: Date.now(), ...dataBaru }]);
+      alert("Data berhasil ditambahkan!");
     } else {
-      setBooks([...books, { id: Date.now(), ...data }]);
+      simpanKeStorage(
+        buku.map((b) => (b.id === editId ? { ...b, ...dataBaru } : b))
+      );
+      alert("Data berhasil diubah!");
     }
+
     resetForm();
-  }
+  };
 
- 
-  function editBuku(b) {
-    setForm(b);
-    setEditingId(b.id);
+  // Isi formulir dengan data buku yang mau diedit
+  const editData = (item) => {
+    setJudul(item.judul);
+    setPenulis(item.penulis);
+    setTahun(item.tahun);
+    setKategori(item.kategori);
+    setStok(item.stok);
+    setEditId(item.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  };
 
- 
-  function hapusBuku(id) {
-    if (!window.confirm("Yakin ingin menghapus buku ini?")) return;
-    setBooks(books.filter((b) => b.id !== id));
-    if (editingId === id) resetForm();
-  }
+  // Hapus
+  const hapusData = (id) => {
+    const konfirmasi = window.confirm("Yakin ingin menghapus buku ini?");
+    if (konfirmasi) {
+      simpanKeStorage(buku.filter((b) => b.id !== id));
+      if (editId === id) resetForm();
+      alert("Data berhasil dihapus!");
+    }
+  };
 
-  const kata = search.toLowerCase();
-  const hasil = books.filter(
+  // pencarian buku berdasarkan judul atau penulis
+  const kata = cari.toLowerCase();
+  const hasil = buku.filter(
     (b) =>
       b.judul.toLowerCase().includes(kata) ||
       b.penulis.toLowerCase().includes(kata)
@@ -75,15 +101,50 @@ function App() {
     <div className="container">
       <h1>Pendataan Buku</h1>
 
-      <form onSubmit={handleSubmit}>
-        <input name="judul" placeholder="Judul" value={form.judul} onChange={handleChange} required />
-        <input name="penulis" placeholder="Penulis" value={form.penulis} onChange={handleChange} required />
-        <input name="tahun" type="number" placeholder="Tahun terbit" min="1000" max="2100" value={form.tahun} onChange={handleChange} required />
-        <input name="kategori" placeholder="Kategori" value={form.kategori} onChange={handleChange} required />
-        <input name="stok" type="number" placeholder="Stok" min="0" value={form.stok} onChange={handleChange} required />
+      <form onSubmit={simpanData}>
+        <input
+          type="text"
+          placeholder="Judul"
+          value={judul}
+          onChange={(e) => setJudul(e.target.value)}
+          required
+        />
+        <input
+          type="text"
+          placeholder="Penulis"
+          value={penulis}
+          onChange={(e) => setPenulis(e.target.value)}
+          required
+        />
+        <input
+          type="number"
+          placeholder="Tahun terbit"
+          min="1000"
+          max="2100"
+          value={tahun}
+          onChange={(e) => setTahun(e.target.value)}
+          required
+        />
+        <input
+          type="text"
+          placeholder="Kategori"
+          value={kategori}
+          onChange={(e) => setKategori(e.target.value)}
+          required
+        />
+        <input
+          type="number"
+          placeholder="Stok"
+          min="0"
+          value={stok}
+          onChange={(e) => setStok(e.target.value)}
+          required
+        />
 
-        <button type="submit">{editingId ? "Update Buku" : "Tambah Buku"}</button>
-        {editingId && (
+        <button type="submit">
+          {editId === null ? "Tambah Buku" : "Update Buku"}
+        </button>
+        {editId !== null && (
           <button type="button" className="btn-batal" onClick={resetForm}>
             Batal
           </button>
@@ -94,8 +155,8 @@ function App() {
         type="search"
         className="cari"
         placeholder="Cari judul atau penulis..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        value={cari}
+        onChange={(e) => setCari(e.target.value)}
       />
 
       {hasil.length === 0 ? (
@@ -105,22 +166,35 @@ function App() {
           <table>
             <thead>
               <tr>
-                <th>No</th><th>Judul</th><th>Penulis</th><th>Tahun</th>
-                <th>Kategori</th><th>Stok</th><th>Aksi</th>
+                <th>No</th>
+                <th>Judul</th>
+                <th>Penulis</th>
+                <th>Tahun</th>
+                <th>Kategori</th>
+                <th>Stok</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
-              {hasil.map((b, i) => (
-                <tr key={b.id}>
-                  <td>{i + 1}</td>
-                  <td>{b.judul}</td>
-                  <td>{b.penulis}</td>
-                  <td>{b.tahun}</td>
-                  <td>{b.kategori}</td>
-                  <td>{b.stok}</td>
+              {hasil.map((item, index) => (
+                <tr key={item.id}>
+                  <td>{index + 1}</td>
+                  <td>{item.judul}</td>
+                  <td>{item.penulis}</td>
+                  <td>{item.tahun}</td>
+                  <td>{item.kategori}</td>
+                  <td>{item.stok}</td>
                   <td>
-                    <button onClick={() => editBuku(b)}>Edit</button>
-                    <button className="btn-hapus" onClick={() => hapusBuku(b.id)}>Hapus</button>
+                    <button type="button" onClick={() => editData(item)}>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-hapus"
+                      onClick={() => hapusData(item.id)}
+                    >
+                      Hapus
+                    </button>
                   </td>
                 </tr>
               ))}
